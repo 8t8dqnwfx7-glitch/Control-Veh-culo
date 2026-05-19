@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Control de Vehículos</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --ac:#1D9E75;--ac-l:#E1F5EE;--ac-d:#085041;
+  --warn:#BA7517;--warn-l:#FAEEDA;
+  --dng:#A32D2D;--dng-l:#FCEBEB;
+  --blue:#185FA5;--blue-l:#E6F1FB;--blue-d:#0C447C;
+  --purple:#534AB7;--purple-l:#EEEDFE;--purple-d:#3C3489;
+  --s:#ffffff;--s2:#f5f5f3;
+  --b:rgba(0,0,0,.12);--b2:rgba(0,0,0,.25);
+  --t:#1a1a1a;--t2:#666;
+  --r:12px;--rm:8px;
+}
+@media(prefers-color-scheme:dark){
+  :root{--s:#1c1c1e;--s2:#2c2c2e;--b:rgba(255,255,255,.12);--b2:rgba(255,255,255,.25);--t:#f0f0f0;--t2:#999;}
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--s2);color:var(--t);min-height:100vh}
+.app{max-width:760px;margin:0 auto;padding:1rem 1rem 3rem}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:1rem 0 1.25rem;border-bottom:0.5px solid var(--b);margin-bottom:1.25rem;flex-wrap:wrap;gap:10px}
+.topbar-title{font-size:18px;font-weight:600;display:flex;align-items:center;gap:8px}
+.topbar-title i{color:var(--ac);font-size:22px}
+.vtabs{display:flex;gap:6px;flex-wrap:wrap}
+.vtab{padding:6px 14px;border-radius:20px;font-size:13px;font-weight:500;border:0.5px solid var(--b2);cursor:pointer;background:var(--s);color:var(--t2);transition:all .15s}
+.vtab.active{background:var(--ac);color:#fff;border-color:var(--ac)}
+.vtab-add{border-style:dashed;color:var(--ac);border-color:var(--ac)}
+.vtab-add:hover{background:var(--ac-l)}
+.snav{display:flex;gap:4px;margin-bottom:1.25rem;flex-wrap:wrap}
+.snav-btn{padding:7px 12px;border-radius:var(--rm);font-size:13px;border:0.5px solid var(--b);cursor:pointer;background:var(--s);color:var(--t2);transition:all .15s;display:flex;align-items:center;gap:5px}
+.snav-btn.active{background:var(--s2);color:var(--t);border-color:var(--b2);font-weight:500}
+.snav-btn i{font-size:15px}
+.panel{display:none}.panel.active{display:block}
+.alert-banner{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:var(--rm);margin-bottom:8px;font-size:13px;border:0.5px solid}
+.a-dng{background:var(--dng-l);border-color:#F09595;color:var(--dng)}
+.a-wrn{background:var(--warn-l);border-color:#FAC775;color:var(--warn)}
+.a-ok{background:var(--ac-l);border-color:#5DCAA5;color:var(--ac-d)}
+.a-blue{background:var(--blue-l);border-color:#85B7EB;color:var(--blue-d)}
+.cards-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:1.25rem}
+.sc{background:var(--s);border-radius:var(--rm);padding:14px;border:0.5px solid var(--b)}
+.sc-label{font-size:12px;color:var(--t2);margin-bottom:4px}
+.sc-value{font-size:20px;font-weight:600;color:var(--t)}
+.sc-sub{font-size:12px;color:var(--t2);margin-top:2px}
+.maint-list{display:flex;flex-direction:column;gap:8px}
+.maint-item{background:var(--s);border:0.5px solid var(--b);border-radius:var(--r);padding:12px 14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.mi-icon{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0}
+.mi-ok{background:var(--ac-l);color:var(--ac)}
+.mi-wrn{background:var(--warn-l);color:var(--warn)}
+.mi-dng{background:var(--dng-l);color:var(--dng)}
+.mi-blue{background:var(--blue-l);color:var(--blue)}
+.maint-info{flex:1;min-width:0}
+.maint-name{font-size:14px;font-weight:600;color:var(--t)}
+.maint-meta{font-size:12px;color:var(--t2);margin-top:2px}
+.maint-right{text-align:right;flex-shrink:0}
+.badge{display:inline-block;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600}
+.b-ok{background:var(--ac-l);color:var(--ac-d)}
+.b-wrn{background:var(--warn-l);color:var(--warn)}
+.b-dng{background:var(--dng-l);color:var(--dng)}
+.b-blue{background:var(--blue-l);color:var(--blue-d)}
+.maint-price{font-size:13px;color:var(--t2);margin-top:3px}
+.btn-icon{background:none;border:none;cursor:pointer;color:var(--t2);font-size:16px;padding:4px;border-radius:var(--rm);transition:all .15s}
+.btn-icon:hover{color:var(--t);background:var(--s2)}
+.btn-icon.del:hover{color:var(--dng)}
+.form-card{background:var(--s);border:0.5px solid var(--b);border-radius:var(--r);padding:1.25rem}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.fg{display:flex;flex-direction:column;gap:5px}
+.fl{font-size:12px;color:var(--t2);font-weight:500}
+input,select,textarea{border:0.5px solid var(--b2);border-radius:var(--rm);padding:8px 10px;font-size:14px;background:var(--s2);color:var(--t);font-family:inherit;width:100%}
+input:focus,select:focus{outline:2px solid var(--ac);outline-offset:1px}
+.form-row{margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn-p{background:var(--ac);color:#fff;border:none;border-radius:var(--rm);padding:9px 18px;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px}
+.btn-p:hover{background:var(--ac-d)}
+.btn-s{background:var(--s);color:var(--t2);border:0.5px solid var(--b2);border-radius:var(--rm);padding:9px 16px;font-size:14px;cursor:pointer}
+.btn-s:hover{background:var(--s2)}
+.btn-blue{background:var(--blue);color:#fff;border:none;border-radius:var(--rm);padding:9px 16px;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px}
+.btn-blue:hover{background:var(--blue-d)}
+.tgl{display:flex;border:0.5px solid var(--b2);border-radius:var(--rm);overflow:hidden}
+.tgl-opt{flex:1;padding:7px 8px;font-size:12px;border:none;cursor:pointer;background:var(--s);color:var(--t2);transition:all .15s;text-align:center}
+.tgl-opt.active{background:var(--ac);color:#fff}
+.htable{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}
+.htable th{padding:8px 10px;text-align:left;color:var(--t2);font-weight:500;border-bottom:0.5px solid var(--b2)}
+.htable td{padding:9px 10px;border-bottom:0.5px solid var(--b);color:var(--t);vertical-align:top}
+.htable tr:last-child td{border-bottom:none}
+.htable tr:hover td{background:var(--s2)}
+.empty{text-align:center;padding:2.5rem 1rem;color:var(--t2);font-size:14px}
+.empty i{font-size:36px;display:block;margin-bottom:10px;opacity:.4}
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:100;align-items:center;justify-content:center;padding:1rem}
+.modal-overlay.open{display:flex}
+.modal-box{background:var(--s);border-radius:var(--r);padding:1.5rem;max-width:500px;width:100%;max-height:90vh;overflow-y:auto;border:0.5px solid var(--b2)}
+.modal-title{font-size:16px;font-weight:600;margin-bottom:1rem;display:flex;align-items:center;gap:8px}
+.modal-title i{color:var(--ac)}
+.st{font-size:15px;font-weight:600;color:var(--t);margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.st i{color:var(--ac);font-size:17px}
+.divider{border:none;border-top:0.5px solid var(--b);margin:1.25rem 0}
+.km-wrap{position:relative}
+.km-unit{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:12px;color:var(--t2);pointer-events:none}
+.ins-card{background:var(--s);border:0.5px solid var(--b);border-radius:var(--r);padding:14px 16px;margin-bottom:8px}
+.ins-header{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.ins-title{font-size:14px;font-weight:600;color:var(--t)}
+.ins-comp{font-size:12px;color:var(--t2)}
+.ins-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:8px}
+.ins-field{font-size:12px;color:var(--t2)}
+.ins-val{font-size:13px;font-weight:500;color:var(--t);margin-top:2px}
+.bar-wrap{display:flex;flex-direction:column;gap:8px;margin-top:.5rem}
+.bar-row{display:flex;align-items:center;gap:8px}
+.bar-label{font-size:12px;color:var(--t2);width:120px;flex-shrink:0;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-bg{flex:1;height:14px;background:var(--s2);border-radius:4px;overflow:hidden;border:0.5px solid var(--b)}
+.bar-fill{height:100%;border-radius:4px;transition:width .4s}
+.bar-val{font-size:12px;color:var(--t2);width:65px;text-align:right;flex-shrink:0}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div class="topbar-title"><i class="ti ti-car"></i> Mis Vehículos</div>
+    <div class="vtabs" id="vtabs"></div>
+  </div>
+
+  <div class="snav">
+    <button class="snav-btn active" onclick="showPanel('dashboard')" id="btn-dashboard"><i class="ti ti-layout-dashboard"></i> Resumen</button>
+    <button class="snav-btn" onclick="showPanel('maintenance')" id="btn-maintenance"><i class="ti ti-tool"></i> Mantenimientos</button>
+    <button class="snav-btn" onclick="showPanel('insurance')" id="btn-insurance"><i class="ti ti-shield-check"></i> Seguros</button>
+    <button class="snav-btn" onclick="showPanel('history')" id="btn-history"><i class="ti ti-history"></i> Historial</button>
+    <button class="snav-btn" onclick="showPanel('alarms')" id="btn-alarms"><i class="ti ti-bell"></i> Alarmas</button>
+    <button class="snav-btn" onclick="showPanel('stats')" id="btn-stats"><i class="ti ti-chart-bar"></i> Gastos</button>
+    <button class="snav-btn" onclick="showPanel('add')" id="btn-add"><i class="ti ti-plus"></i> Nuevo cambio</button>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="panel-dashboard" class="panel active">
+    <div id="alertsBanner"></div>
+    <div class="cards-grid" id="statsCards"></div>
+    <div class="st"><i class="ti ti-clock-exclamation"></i> Próximos mantenimientos</div>
+    <div class="maint-list" id="upcomingList"></div>
+  </div>
+
+  <!-- MANTENIMIENTOS -->
+  <div id="panel-maintenance" class="panel">
+    <div class="st"><i class="ti ti-checklist"></i> Todos los mantenimientos</div>
+    <div class="maint-list" id="maintList"></div>
+  </div>
+
+  <!-- SEGUROS -->
+  <div id="panel-insurance" class="panel">
+    <div class="st"><i class="ti ti-shield-check"></i> Seguros del vehículo</div>
+    <div id="insList"></div>
+    <hr class="divider">
+    <div class="st"><i class="ti ti-shield-plus"></i> Añadir seguro</div>
+    <div class="form-card">
+      <div class="fgrid">
+        <div class="fg"><label class="fl">Tipo de seguro</label>
+          <select id="ins-type"><option>Todo riesgo</option><option>Terceros ampliado</option><option>Terceros básico</option><option>A todo riesgo con franquicia</option><option>Motos</option><option>Otro</option></select></div>
+        <div class="fg"><label class="fl">Compañía aseguradora</label><input type="text" id="ins-company" placeholder="Mapfre, Mutua, AXA..."></div>
+        <div class="fg"><label class="fl">Número de póliza</label><input type="text" id="ins-policy" placeholder="POL-XXXXXXXX"></div>
+        <div class="fg"><label class="fl">Teléfono de contacto</label><input type="text" id="ins-phone" placeholder="900 000 000"></div>
+        <div class="fg"><label class="fl">Prima anual (€)</label><input type="number" id="ins-price" placeholder="0.00" step="0.01"></div>
+        <div class="fg"><label class="fl">Fecha inicio</label><input type="date" id="ins-start"></div>
+        <div class="fg"><label class="fl">Fecha vencimiento</label><input type="date" id="ins-end"></div>
+        <div class="fg"><label class="fl">Franquicia (€)</label><input type="number" id="ins-franchise" placeholder="0" step="0.01"></div>
+      </div>
+      <div class="fg" style="margin-top:12px"><label class="fl">Coberturas / notas</label>
+        <textarea id="ins-notes" rows="2" placeholder="Lunas, asistencia en carretera, vehículo de sustitución..."></textarea></div>
+      <div class="form-row">
+        <button class="btn-p" onclick="addInsurance()"><i class="ti ti-device-floppy"></i> Guardar seguro</button>
+        <button class="btn-s" onclick="clearInsForm()">Limpiar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HISTORIAL -->
+  <div id="panel-history" class="panel">
+    <div class="st"><i class="ti ti-history"></i> Historial de cambios</div>
+    <div style="overflow-x:auto;background:var(--s);border:0.5px solid var(--b);border-radius:var(--r)">
+      <table class="htable">
+        <thead><tr>
+          <th style="width:90px">Fecha</th><th>Tipo</th>
+          <th style="width:90px">Km</th><th style="width:80px">Precio</th>
+          <th style="width:90px">Próximo</th><th style="width:34px"></th>
+        </tr></thead>
+        <tbody id="historyBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ALARMAS -->
+  <div id="panel-alarms" class="panel">
+    <div class="st"><i class="ti ti-bell"></i> Alarmas activas</div>
+    <div id="alarmsList"></div>
+    <hr class="divider">
+    <div class="st"><i class="ti ti-bell-plus"></i> Nueva alarma</div>
+    <div class="form-card">
+      <div class="fgrid">
+        <div class="fg"><label class="fl">Tipo</label>
+          <select id="alarm-type"><option>Aceite motor</option><option>Neumáticos</option><option>Frenos</option><option>ITV / Revisión</option><option>Filtro aire</option><option>Correa distribución</option><option>Seguro vencimiento</option><option>Otro</option></select></div>
+        <div class="fg"><label class="fl">Tipo de alarma</label>
+          <div class="tgl">
+            <button class="tgl-opt active" id="alm-date-btn" onclick="setAlarmMode('date')">Por fecha</button>
+            <button class="tgl-opt" id="alm-km-btn" onclick="setAlarmMode('km')">Por km</button>
+          </div></div>
+        <div class="fg" id="alm-date-grp"><label class="fl">Fecha límite</label><input type="date" id="alarm-date"></div>
+        <div class="fg" id="alm-km-grp" style="display:none"><label class="fl">Km límite</label>
+          <div class="km-wrap"><input type="number" id="alarm-km" placeholder="0"><span class="km-unit">km</span></div></div>
+      </div>
+      <div class="form-row"><button class="btn-p" onclick="addAlarm()"><i class="ti ti-bell-plus"></i> Añadir alarma</button></div>
+    </div>
+  </div>
+
+  <!-- GASTOS -->
+  <div id="panel-stats" class="panel">
+    <div class="st"><i class="ti ti-chart-bar"></i> Resumen de gastos</div>
+    <div class="cards-grid" id="statsGastos"></div>
+    <hr class="divider">
+    <div class="st"><i class="ti ti-category"></i> Por categoría</div>
+    <div id="barChart"></div>
+    <hr class="divider">
+    <div class="st"><i class="ti ti-database-export"></i> Exportar / importar datos</div>
+    <div class="form-card">
+      <p style="font-size:13px;color:var(--t2);margin-bottom:12px">Exporta tus datos en JSON para hacer copia de seguridad o moverlos a otro dispositivo.</p>
+      <div class="form-row" style="margin-top:0">
+        <button class="btn-p" onclick="exportData()"><i class="ti ti-download"></i> Exportar JSON</button>
+        <button class="btn-blue" onclick="document.getElementById('importFile').click()"><i class="ti ti-upload"></i> Importar JSON</button>
+        <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(this)">
+      </div>
+    </div>
+  </div>
+
+  <!-- NUEVO CAMBIO -->
+  <div id="panel-add" class="panel">
+    <div class="st"><i class="ti ti-plus-circle"></i> Registrar cambio</div>
+    <div class="form-card">
+      <div class="fgrid">
+        <div class="fg"><label class="fl">Tipo de mantenimiento</label>
+          <select id="new-type"><option>Aceite motor</option><option>Neumáticos</option><option>Frenos</option><option>ITV / Revisión</option><option>Filtro aire</option><option>Filtro combustible</option><option>Correa distribución</option><option>Amortiguadores</option><option>Batería</option><option>Bujías</option><option>Líquido frenos</option><option>Anticongelante</option><option>Otro</option></select></div>
+        <div class="fg"><label class="fl">Fecha del cambio</label><input type="date" id="new-date"></div>
+        <div class="fg"><label class="fl">Km en el cambio</label>
+          <div class="km-wrap"><input type="number" id="new-km" placeholder="0"><span class="km-unit">km</span></div></div>
+        <div class="fg"><label class="fl">Precio (€)</label><input type="number" id="new-price" placeholder="0.00" step="0.01"></div>
+        <div class="fg"><label class="fl">Próximo por</label>
+          <div class="tgl">
+            <button class="tgl-opt active" id="nx-km-btn" onclick="setNextMode('km')">Km</button>
+            <button class="tgl-opt" id="nx-date-btn" onclick="setNextMode('date')">Fecha</button>
+            <button class="tgl-opt" id="nx-both-btn" onclick="setNextMode('both')">Ambos</button>
+          </div></div>
+        <div class="fg" id="nx-km-grp"><label class="fl">Próximo a los Km</label>
+          <div class="km-wrap"><input type="number" id="new-next-km" placeholder="0"><span class="km-unit">km</span></div></div>
+        <div class="fg" id="nx-date-grp" style="display:none"><label class="fl">Próxima fecha</label><input type="date" id="new-next-date"></div>
+      </div>
+      <div class="fg" style="margin-top:12px"><label class="fl">Notas / taller</label>
+        <textarea id="new-notes" rows="2" placeholder="Taller, marca del producto, observaciones..."></textarea></div>
+      <div class="form-row">
+        <button class="btn-p" onclick="saveRecord()"><i class="ti ti-device-floppy"></i> Guardar cambio</button>
+        <button class="btn-s" onclick="clearForm()">Limpiar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL VEHÍCULO -->
+<div class="modal-overlay" id="vehicleModal">
+  <div class="modal-box">
+    <div class="modal-title"><i class="ti ti-car"></i> <span id="modalTitle">Añadir vehículo</span></div>
+    <div class="fgrid">
+      <div class="fg"><label class="fl">Nombre / alias</label><input type="text" id="v-name" placeholder="Mi coche, Moto..."></div>
+      <div class="fg"><label class="fl">Marca</label><input type="text" id="v-brand" placeholder="Toyota, BMW..."></div>
+      <div class="fg"><label class="fl">Modelo</label><input type="text" id="v-model" placeholder="Corolla, Serie 3..."></div>
+      <div class="fg"><label class="fl">Matrícula</label><input type="text" id="v-plate" placeholder="1234 ABC"></div>
+      <div class="fg"><label class="fl">Año</label><input type="number" id="v-year" placeholder="2020"></div>
+      <div class="fg"><label class="fl">Km actuales</label>
+        <div class="km-wrap"><input type="number" id="v-km" placeholder="0"><span class="km-unit">km</span></div></div>
+    </div>
+    <div class="form-row">
+      <button class="btn-p" onclick="saveVehicle()"><i class="ti ti-check"></i> Guardar</button>
+      <button class="btn-s" onclick="closeModal()">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const SK='vehi_maint_v2';
+let state={vehicles:[],activeVehicle:null};
+
+function load(){
+  try{const s=localStorage.getItem(SK);if(s)state=JSON.parse(s);}catch(e){}
+  if(!state.vehicles)state.vehicles=[];
+  if(state.vehicles.length===0)seedDemo();
+  if(!state.activeVehicle&&state.vehicles.length)state.activeVehicle=state.vehicles[0].id;
+}
+function save(){try{localStorage.setItem(SK,JSON.stringify(state));}catch(e){}}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
+function getV(){return state.vehicles.find(v=>v.id===state.activeVehicle);}
+function today(){return new Date().toISOString().slice(0,10);}
+function fmtDate(d){if(!d)return'—';const p=d.split('-');return`${p[2]}/${p[1]}/${p[0]}`;}
+function fmtKm(k){if(k===''||k===null||k===undefined)return'—';return Number(k).toLocaleString('es-ES')+' km';}
+function fmtEur(p){if(!p&&p!==0)return'—';return Number(p).toLocaleString('es-ES',{style:'currency',currency:'EUR'});}
+function daysUntil(d){if(!d)return null;return Math.round((new Date(d)-new Date(today()))/86400000);}
+function kmUntil(nk,ck){if(!nk||!ck)return null;return Number(nk)-Number(ck);}
+
+function getStatus(rec,v){
+  let urgent=false,warn=false;
+  if(rec.nextMode==='km'||rec.nextMode==='both'){const r=kmUntil(rec.nextKm,v.km);if(r!==null){if(r<=0)urgent=true;else if(r<=2000)warn=true;}}
+  if(rec.nextMode==='date'||rec.nextMode==='both'){const d=daysUntil(rec.nextDate);if(d!==null){if(d<=0)urgent=true;else if(d<=30)warn=true;}}
+  return urgent?'danger':warn?'warn':'ok';
+}
+function statusLabel(rec,v){
+  const parts=[];
+  if(rec.nextMode==='km'||rec.nextMode==='both'){const r=kmUntil(rec.nextKm,v.km);if(r!==null)parts.push(r<=0?'¡Km superados!':`Faltan ${fmtKm(r)}`);}
+  if(rec.nextMode==='date'||rec.nextMode==='both'){const d=daysUntil(rec.nextDate);if(d!==null)parts.push(d<=0?'¡Fecha pasada!':`${d} días`);}
+  return parts.join(' · ')||'—';
+}
+function insStatus(ins){
+  const d=daysUntil(ins.endDate);
+  if(d===null)return'ok';
+  if(d<=0)return'danger';
+  if(d<=30)return'warn';
+  return'ok';
+}
+
+function seedDemo(){
+  const v1={id:uid(),name:'Mi coche',brand:'Toyota',model:'Corolla',plate:'1234 ABC',year:2019,km:87500,records:[],alarms:[],insurances:[]};
+  v1.records.push(
+    {id:uid(),type:'Aceite motor',date:'2024-09-15',km:82000,price:65,nextKm:92000,nextDate:'',nextMode:'km',notes:'Castrol 5W30'},
+    {id:uid(),type:'Neumáticos',date:'2023-11-20',km:68000,price:340,nextKm:108000,nextDate:'',nextMode:'km',notes:'Michelin Primacy 4 x4'},
+    {id:uid(),type:'Frenos',date:'2024-01-10',km:73000,price:210,nextKm:103000,nextDate:'',nextMode:'km',notes:'Pastillas eje delantero'},
+    {id:uid(),type:'ITV / Revisión',date:'2024-03-05',km:78000,price:45,nextKm:'',nextDate:'2026-03-05',nextMode:'date',notes:''}
+  );
+  v1.insurances.push({id:uid(),type:'Todo riesgo',company:'Mapfre',policy:'MAP-20241234',phone:'900 333 333',price:780,startDate:'2024-06-01',endDate:'2026-06-01',franchise:300,notes:'Lunas cubiertas, asistencia en carretera 24h, vehículo de sustitución'});
+  v1.alarms.push({id:uid(),type:'Aceite motor',mode:'km',km:92000,date:''});
+  v1.alarms.push({id:uid(),type:'ITV / Revisión',mode:'date',km:'',date:'2026-03-05'});
+  const v2={id:uid(),name:'Moto',brand:'Honda',model:'CB500',plate:'5678 DEF',year:2021,km:23000,records:[],alarms:[],insurances:[]};
+  v2.records.push({id:uid(),type:'Aceite motor',date:'2025-06-01',km:20000,price:38,nextKm:25000,nextDate:'',nextMode:'km',notes:'Motul 10W40'});
+  v2.insurances.push({id:uid(),type:'Terceros ampliado',company:'Mutua Madrileña',policy:'MUT-56781234',phone:'91 100 00 00',price:320,startDate:'2025-01-15',endDate:'2026-01-15',franchise:0,notes:'Robo, incendio, lunas'});
+  state.vehicles=[v1,v2];state.activeVehicle=v1.id;save();
+}
+
+function renderVehicleTabs(){
+  document.getElementById('vtabs').innerHTML=state.vehicles.map(v=>
+    `<button class="vtab${v.id===state.activeVehicle?' active':''}" onclick="selectVehicle('${v.id}')">${v.name}</button>`
+  ).join('')+`<button class="vtab vtab-add" onclick="openAddVehicle()"><i class="ti ti-plus"></i> Añadir</button>`;
+}
+
+function renderDashboard(){
+  const v=getV();if(!v)return;
+  const overdue=v.records.filter(r=>getStatus(r,v)==='danger');
+  const soon=v.records.filter(r=>getStatus(r,v)==='warn');
+  const insExpired=(v.insurances||[]).filter(i=>insStatus(i)==='danger');
+  const insSoon=(v.insurances||[]).filter(i=>insStatus(i)==='warn');
+  let html='';
+  if(overdue.length)html+=`<div class="alert-banner a-dng"><i class="ti ti-alert-circle"></i>${overdue.length} mantenimiento(s) vencido(s): ${overdue.map(r=>r.type).join(', ')}</div>`;
+  if(soon.length)html+=`<div class="alert-banner a-wrn"><i class="ti ti-alert-triangle"></i>${soon.length} próximo(s): ${soon.map(r=>r.type).join(', ')}</div>`;
+  if(insExpired.length)html+=`<div class="alert-banner a-dng"><i class="ti ti-shield-x"></i>Seguro(s) vencido(s): ${insExpired.map(i=>i.type+' ('+i.company+')').join(', ')}</div>`;
+  if(insSoon.length)html+=`<div class="alert-banner a-blue"><i class="ti ti-shield-check"></i>Seguro(s) próximos a vencer: ${insSoon.map(i=>i.company).join(', ')}</div>`;
+  if(!overdue.length&&!soon.length&&!insExpired.length&&!insSoon.length&&(v.records.length||v.insurances.length))html+=`<div class="alert-banner a-ok"><i class="ti ti-circle-check"></i>Todo en orden.</div>`;
+  document.getElementById('alertsBanner').innerHTML=html;
+  const total=v.records.reduce((s,r)=>s+(Number(r.price)||0),0);
+  const totalIns=(v.insurances||[]).reduce((s,i)=>s+(Number(i.price)||0),0);
+  const lastOil=v.records.filter(r=>r.type==='Aceite motor').sort((a,b)=>b.date.localeCompare(a.date))[0];
+  const lastTyre=v.records.filter(r=>r.type==='Neumáticos').sort((a,b)=>b.date.localeCompare(a.date))[0];
+  document.getElementById('statsCards').innerHTML=`
+    <div class="sc"><div class="sc-label">Km actuales</div><div class="sc-value">${Number(v.km).toLocaleString('es-ES')}</div><div class="sc-sub">${v.brand} ${v.model}</div></div>
+    <div class="sc"><div class="sc-label">Gasto mantenimiento</div><div class="sc-value">${fmtEur(total)}</div><div class="sc-sub">${v.records.length} registros</div></div>
+    <div class="sc"><div class="sc-label">Prima seguro/año</div><div class="sc-value">${totalIns>0?fmtEur(totalIns):'—'}</div><div class="sc-sub">${(v.insurances||[]).length} póliza(s)</div></div>
+    <div class="sc"><div class="sc-label">Último aceite</div><div class="sc-value" style="font-size:15px">${lastOil?fmtDate(lastOil.date):'—'}</div><div class="sc-sub">${lastOil?fmtKm(lastOil.km):'Sin registro'}</div></div>
+    <div class="sc"><div class="sc-label">Últimas ruedas</div><div class="sc-value" style="font-size:15px">${lastTyre?fmtDate(lastTyre.date):'—'}</div><div class="sc-sub">${lastTyre?fmtEur(lastTyre.price):'Sin registro'}</div></div>
+  `;
+  const upcoming=[...v.records].sort((a,b)=>{
+    const sa=getStatus(a,v)==='danger'?0:getStatus(a,v)==='warn'?1:2;
+    const sb=getStatus(b,v)==='danger'?0:getStatus(b,v)==='warn'?1:2;
+    return sa-sb;
+  }).slice(0,5);
+  document.getElementById('upcomingList').innerHTML=upcoming.length?upcoming.map(r=>maintItemHTML(r,v)).join(''):
+    `<div class="empty"><i class="ti ti-tool"></i>Sin mantenimientos registrados.</div>`;
+}
+
+function maintItemHTML(r,v){
+  const st=getStatus(r,v);
+  const ic=st==='danger'?'mi-dng':st==='warn'?'mi-wrn':'mi-ok';
+  const icon=r.type==='Neumáticos'?'ti-circle-dotted':r.type.includes('ITV')?'ti-certificate':r.type.includes('Fren')?'ti-brake':r.type.includes('Bater')?'ti-battery-2':'ti-oil';
+  const bc=`b-${st==='ok'?'ok':st==='warn'?'wrn':'dng'}`;
+  const lb=st==='danger'?'¡Vencido!':st==='warn'?'Próximo':'Al día';
+  return`<div class="maint-item">
+    <div class="mi-icon ${ic}"><i class="ti ${icon}"></i></div>
+    <div class="maint-info">
+      <div class="maint-name">${r.type}</div>
+      <div class="maint-meta">Último: ${fmtDate(r.date)} · ${fmtKm(r.km)}${r.notes?' · '+r.notes:''}</div>
+      <div class="maint-meta" style="margin-top:2px">Próximo: ${statusLabel(r,v)}</div>
+    </div>
+    <div class="maint-right"><span class="badge ${bc}">${lb}</span><div class="maint-price">${fmtEur(r.price)}</div></div>
+    <button class="btn-icon del" onclick="deleteRecord('${r.id}')" aria-label="Eliminar"><i class="ti ti-trash"></i></button>
+  </div>`;
+}
+
+function renderMaintenance(){
+  const v=getV();if(!v)return;
+  const sorted=[...v.records].sort((a,b)=>{
+    const sa=getStatus(a,v)==='danger'?0:getStatus(a,v)==='warn'?1:2;
+    const sb=getStatus(b,v)==='danger'?0:getStatus(b,v)==='warn'?1:2;
+    return sa-sb;
+  });
+  document.getElementById('maintList').innerHTML=sorted.length?sorted.map(r=>maintItemHTML(r,v)).join(''):
+    `<div class="empty"><i class="ti ti-tool"></i>Sin mantenimientos.</div>`;
+}
+
+function renderInsurance(){
+  const v=getV();if(!v)return;
+  const ins=v.insurances||[];
+  if(!ins.length){document.getElementById('insList').innerHTML=`<div class="empty" style="padding:1rem 0"><i class="ti ti-shield-off"></i>Sin seguros registrados para este vehículo.</div>`;return;}
+  document.getElementById('insList').innerHTML=ins.map(i=>{
+    const st=insStatus(i);
+    const bc=st==='danger'?'b-dng':st==='warn'?'b-wrn':'b-blue';
+    const lb=st==='danger'?'Vencido':st==='warn'?'Vence pronto':'Vigente';
+    const days=daysUntil(i.endDate);
+    const daysStr=days!==null?(days<=0?'¡Vencido!':days===0?'Vence hoy':`${days} días restantes`):'';
+    return`<div class="ins-card">
+      <div class="ins-header">
+        <div class="mi-icon mi-blue"><i class="ti ti-shield-check"></i></div>
+        <div style="flex:1"><div class="ins-title">${i.type}</div><div class="ins-comp">${i.company}${i.policy?' · '+i.policy:''}</div></div>
+        <span class="badge ${bc}">${lb}</span>
+        <button class="btn-icon del" onclick="deleteInsurance('${i.id}')" aria-label="Eliminar"><i class="ti ti-trash"></i></button>
+      </div>
+      <div class="ins-row">
+        <div><div class="ins-field">Inicio</div><div class="ins-val">${fmtDate(i.startDate)}</div></div>
+        <div><div class="ins-field">Vencimiento</div><div class="ins-val">${fmtDate(i.endDate)} ${daysStr?`<span style="font-size:11px;color:var(--${st==='danger'?'dng':st==='warn'?'warn':'ac'})">(${daysStr})</span>`:''}</div></div>
+        <div><div class="ins-field">Prima anual</div><div class="ins-val">${fmtEur(i.price)}</div></div>
+        <div><div class="ins-field">Franquicia</div><div class="ins-val">${i.franchise?fmtEur(i.franchise):'Sin franquicia'}</div></div>
+        ${i.phone?`<div><div class="ins-field">Teléfono</div><div class="ins-val">${i.phone}</div></div>`:''}
+      </div>
+      ${i.notes?`<div style="margin-top:8px;font-size:12px;color:var(--t2);padding-top:8px;border-top:0.5px solid var(--b)">${i.notes}</div>`:''}
+    </div>`;
+  }).join('');
+}
+
+function addInsurance(){
+  const v=getV();if(!v)return;
+  if(!v.insurances)v.insurances=[];
+  const endDate=document.getElementById('ins-end').value;
+  const company=document.getElementById('ins-company').value;
+  if(!endDate||!company){alert('La compañía y la fecha de vencimiento son obligatorias');return;}
+  const ins={id:uid(),type:document.getElementById('ins-type').value,company,policy:document.getElementById('ins-policy').value,phone:document.getElementById('ins-phone').value,price:Number(document.getElementById('ins-price').value)||0,startDate:document.getElementById('ins-start').value,endDate,franchise:Number(document.getElementById('ins-franchise').value)||0,notes:document.getElementById('ins-notes').value};
+  v.insurances.push(ins);save();renderInsurance();renderDashboard();clearInsForm();
+}
+
+function clearInsForm(){
+  ['ins-company','ins-policy','ins-phone','ins-price','ins-start','ins-end','ins-franchise','ins-notes'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  document.getElementById('ins-start').value=today();
+}
+
+function deleteInsurance(id){
+  const v=getV();if(!v)return;
+  if(!confirm('¿Eliminar este seguro?'))return;
+  v.insurances=v.insurances.filter(i=>i.id!==id);save();renderInsurance();renderDashboard();
+}
+
+function renderHistory(){
+  const v=getV();if(!v)return;
+  const sorted=[...v.records].sort((a,b)=>b.date.localeCompare(a.date));
+  document.getElementById('historyBody').innerHTML=sorted.length?sorted.map(r=>`
+    <tr><td>${fmtDate(r.date)}</td>
+    <td><strong>${r.type}</strong>${r.notes?`<br><span style="color:var(--t2);font-size:11px">${r.notes}</span>`:''}</td>
+    <td>${fmtKm(r.km)}</td><td>${fmtEur(r.price)}</td>
+    <td style="font-size:12px">${r.nextMode==='km'?fmtKm(r.nextKm):r.nextMode==='date'?fmtDate(r.nextDate):fmtKm(r.nextKm)+'<br>'+fmtDate(r.nextDate)}</td>
+    <td><button class="btn-icon del" onclick="deleteRecord('${r.id}')" aria-label="Eliminar"><i class="ti ti-trash"></i></button></td></tr>`).join(''):
+    `<tr><td colspan="6" style="text-align:center;padding:2rem;color:var(--t2)">Sin historial</td></tr>`;
+}
+
+function renderAlarms(){
+  const v=getV();if(!v)return;
+  const el=document.getElementById('alarmsList');
+  if(!v.alarms||!v.alarms.length){el.innerHTML=`<div class="empty" style="padding:1rem 0"><i class="ti ti-bell-off"></i>Sin alarmas configuradas</div>`;return;}
+  el.innerHTML=v.alarms.map(a=>{
+    let st='ok',lb='',bc='b-ok';
+    if(a.mode==='km'){const r=kmUntil(a.km,v.km);if(r!==null){if(r<=0){st='danger';lb='¡Km superados!';bc='b-dng';}else if(r<=2000){st='warn';lb=`Faltan ${fmtKm(r)}`;bc='b-wrn';}else lb=`Faltan ${fmtKm(r)}`;}}
+    else{const d=daysUntil(a.date);if(d!==null){if(d<=0){st='danger';lb='¡Fecha pasada!';bc='b-dng';}else if(d<=30){st='warn';lb=`${d} días`;bc='b-wrn';}else lb=`${d} días`;}}
+    return`<div class="ins-card" style="display:flex;align-items:center;gap:10px;padding:10px 14px;margin-bottom:6px">
+      <i class="ti ti-bell" style="font-size:18px;color:var(--${st==='ok'?'ac':st==='warn'?'warn':'dng'})"></i>
+      <div style="flex:1"><div style="font-size:13px;font-weight:600">${a.type}</div>
+      <div style="font-size:12px;color:var(--t2)">${a.mode==='km'?'A los '+fmtKm(a.km):'El '+fmtDate(a.date)}</div></div>
+      <span class="badge ${bc}">${lb||'Programada'}</span>
+      <button class="btn-icon del" onclick="deleteAlarm('${a.id}')" aria-label="Eliminar"><i class="ti ti-trash"></i></button>
+    </div>`;
+  }).join('');
+}
+
+function renderStats(){
+  const v=getV();if(!v)return;
+  const totalMaint=v.records.reduce((s,r)=>s+(Number(r.price)||0),0);
+  const totalIns=(v.insurances||[]).reduce((s,i)=>s+(Number(i.price)||0),0);
+  document.getElementById('statsGastos').innerHTML=`
+    <div class="sc"><div class="sc-label">Total mantenimiento</div><div class="sc-value">${fmtEur(totalMaint)}</div><div class="sc-sub">${v.records.length} operaciones</div></div>
+    <div class="sc"><div class="sc-label">Total seguros</div><div class="sc-value">${fmtEur(totalIns)}</div><div class="sc-sub">${(v.insurances||[]).length} póliza(s)</div></div>
+    <div class="sc"><div class="sc-label">Coste total</div><div class="sc-value">${fmtEur(totalMaint+totalIns)}</div><div class="sc-sub">Todo incluido</div></div>
+  `;
+  const cats={};
+  v.records.forEach(r=>{cats[r.type]=(cats[r.type]||0)+(Number(r.price)||0);});
+  if(totalIns>0)cats['Seguros']=totalIns;
+  const sorted=Object.entries(cats).sort((a,b)=>b[1]-a[1]);
+  const max=sorted.length?sorted[0][1]:1;
+  const colors=['#1D9E75','#185FA5','#BA7517','#534AB7','#D85A30','#A32D2D','#639922','#888780'];
+  document.getElementById('barChart').innerHTML=sorted.length?`<div class="bar-wrap">${sorted.map(([k,val],i)=>`
+    <div class="bar-row">
+      <div class="bar-label" title="${k}">${k}</div>
+      <div class="bar-bg"><div class="bar-fill" style="width:${Math.round(val/max*100)}%;background:${colors[i%colors.length]}"></div></div>
+      <div class="bar-val">${fmtEur(val)}</div>
+    </div>`).join('')}</div>`:`<div class="empty" style="padding:1rem 0">Sin datos de gasto aún.</div>`;
+}
+
+let almMode='date';
+function setAlarmMode(m){
+  almMode=m;
+  document.getElementById('alm-date-grp').style.display=m==='date'?'':'none';
+  document.getElementById('alm-km-grp').style.display=m==='km'?'':'none';
+  document.getElementById('alm-date-btn').classList.toggle('active',m==='date');
+  document.getElementById('alm-km-btn').classList.toggle('active',m==='km');
+}
+function addAlarm(){
+  const v=getV();if(!v)return;
+  if(!v.alarms)v.alarms=[];
+  const type=document.getElementById('alarm-type').value;
+  const alarm={id:uid(),type,mode:almMode};
+  if(almMode==='km')alarm.km=document.getElementById('alarm-km').value;
+  else alarm.date=document.getElementById('alarm-date').value;
+  if(!alarm.km&&!alarm.date){alert('Introduce km o fecha para la alarma');return;}
+  v.alarms.push(alarm);save();renderAlarms();
+  document.getElementById('alarm-km').value='';document.getElementById('alarm-date').value='';
+}
+function deleteAlarm(id){const v=getV();if(!v)return;v.alarms=v.alarms.filter(a=>a.id!==id);save();renderAlarms();}
+
+let nextMode='km';
+function setNextMode(m){
+  nextMode=m;
+  document.getElementById('nx-km-grp').style.display=(m==='km'||m==='both')?'':'none';
+  document.getElementById('nx-date-grp').style.display=(m==='date'||m==='both')?'':'none';
+  ['km','date','both'].forEach(x=>document.getElementById(`nx-${x}-btn`).classList.toggle('active',x===m));
+}
+function saveRecord(){
+  const v=getV();if(!v)return;
+  const date=document.getElementById('new-date').value;
+  const km=document.getElementById('new-km').value;
+  if(!date||!km){alert('La fecha y los kilómetros son obligatorios');return;}
+  const rec={id:uid(),type:document.getElementById('new-type').value,date,km:Number(km),price:Number(document.getElementById('new-price').value)||0,nextKm:document.getElementById('new-next-km').value,nextDate:document.getElementById('new-next-date').value,nextMode,notes:document.getElementById('new-notes').value};
+  v.records.push(rec);
+  if(Number(km)>Number(v.km||0))v.km=Number(km);
+  save();renderAll();clearForm();showPanel('dashboard');
+}
+function deleteRecord(id){const v=getV();if(!v)return;if(!confirm('¿Eliminar este registro?'))return;v.records=v.records.filter(r=>r.id!==id);save();renderAll();}
+function clearForm(){
+  ['new-km','new-price','new-next-km','new-next-date','new-notes'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  document.getElementById('new-date').value=today();setNextMode('km');
+}
+
+function exportData(){
+  const json=JSON.stringify(state,null,2);
+  const blob=new Blob([json],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download='mis_vehiculos_'+today()+'.json';a.click();
+  URL.revokeObjectURL(url);
+}
+function importData(input){
+  const file=input.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{
+      const d=JSON.parse(e.target.result);
+      if(d.vehicles){state=d;save();renderAll();alert('Datos importados correctamente.');}
+      else alert('El fichero no tiene el formato correcto.');
+    }catch{alert('Error al leer el fichero JSON.');}
+  };
+  reader.readAsText(file);input.value='';
+}
+
+let editingVehicle=null;
+function openAddVehicle(){
+  editingVehicle=null;
+  document.getElementById('modalTitle').textContent='Añadir vehículo';
+  ['v-name','v-brand','v-model','v-plate','v-year','v-km'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('vehicleModal').classList.add('open');
+}
+function closeModal(){document.getElementById('vehicleModal').classList.remove('open');}
+function saveVehicle(){
+  const name=document.getElementById('v-name').value.trim();
+  if(!name){alert('El nombre es obligatorio');return;}
+  const v={id:editingVehicle||uid(),name,brand:document.getElementById('v-brand').value,model:document.getElementById('v-model').value,plate:document.getElementById('v-plate').value,year:document.getElementById('v-year').value,km:Number(document.getElementById('v-km').value)||0,records:[],alarms:[],insurances:[]};
+  if(editingVehicle){const idx=state.vehicles.findIndex(x=>x.id===editingVehicle);if(idx>=0){v.records=state.vehicles[idx].records;v.alarms=state.vehicles[idx].alarms;v.insurances=state.vehicles[idx].insurances||[];state.vehicles[idx]=v;}}
+  else{state.vehicles.push(v);state.activeVehicle=v.id;}
+  save();closeModal();renderAll();
+}
+function selectVehicle(id){state.activeVehicle=id;save();renderAll();}
+
+function showPanel(name){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.snav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('panel-'+name).classList.add('active');
+  const btn=document.getElementById('btn-'+name);if(btn)btn.classList.add('active');
+  if(name==='maintenance')renderMaintenance();
+  if(name==='insurance')renderInsurance();
+  if(name==='history')renderHistory();
+  if(name==='alarms')renderAlarms();
+  if(name==='dashboard')renderDashboard();
+  if(name==='stats')renderStats();
+}
+
+function renderAll(){
+  renderVehicleTabs();renderDashboard();renderMaintenance();renderInsurance();renderHistory();renderAlarms();renderStats();
+}
+
+document.getElementById('new-date').value=today();
+document.getElementById('ins-start').value=today();
+load();renderAll();
+</script>
+</body>
+</html>
